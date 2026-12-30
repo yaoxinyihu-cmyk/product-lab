@@ -132,9 +132,16 @@ input,select,button{border-radius:7px;padding:9px;font-size:13px}input,select,op
 .progress-wrap{height:6px}.modal-box{overflow:auto;height:auto;max-height:90vh}.modal-image{max-height:56vh}.metric-value{font-size:30px}.note-box{margin-top:12px}.result-image{object-fit:contain;max-height:300px}
 @media(min-width:961px){.layout{grid-template-columns:minmax(260px,22%) minmax(0,1fr) minmax(275px,25%)}.viewer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}}
 @media(max-width:960px){.topbar{display:block}.chips{margin-top:10px;flex-wrap:wrap}.layout{grid-template-columns:minmax(0,1fr)}.modal-grid{display:block}.title{font-size:18px}.viewer-grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}.viewer-head{flex-wrap:wrap}.viewer{min-width:0}}
+button:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+.idle canvas,.idle .preview-card img,.idle .preview-card .small,.idle #curveTag,.idle .wide .viewer-head span:last-child{visibility:hidden}
+.preview-block,.preview-card{position:relative}
+.idle :is(.preview-block,.preview-card,.viewer)::after{content:'等待数据';position:absolute;inset:36px 0 0;display:grid;place-items:center;color:#879cb0;font-size:13px;background:none;animation:none}
+.idle .preview-card::after,.idle .wide:last-child::after{content:'等待重建'}
+.idle .right-panel h2::after{content:'待运行';float:right;color:#94a9ba;font-size:12px}
+body:not(.idle) .right-panel h2::after{content:'模拟样例';float:right;color:#59dfd0;font-size:12px}
 </style>
 </head>
-<body>
+<body class="idle">
   <div class="bg-orb orb-a"></div>
   <div class="bg-orb orb-b"></div>
   <div class="bg-orb orb-c"></div>
@@ -142,7 +149,7 @@ input,select,button{border-radius:7px;padding:9px;font-size:13px}input,select,op
   <header class="topbar">
     <div>
       <div class="title">Single2Multi · qT1-ASL / PWI 脑灌注成像工作台</div>
-      <div class="subtitle">单时相输入　/　多时相重建　·　科研原型演示</div>
+      <div class="subtitle">单时相输入　/　多时相重建</div>
     </div>
     <div class="chips">
       <span class="chip">T1w</span>
@@ -156,7 +163,7 @@ input,select,button{border-radius:7px;padding:9px;font-size:13px}input,select,op
     <section class="panel left-panel">
       <h2>数据输入</h2>
       <div class="section-body">
-        <div class="status-badge"><span class="dot"></span><span>本地演示模式</span></div>
+        <div class="status-badge"><span class="dot"></span><span>等待输入</span></div>
 
         <label>选择 PWI 4D NIfTI</label>
         <input type="file" id="pwiFile" accept=".nii,.nii.gz" />
@@ -179,8 +186,8 @@ input,select,button{border-radius:7px;padding:9px;font-size:13px}input,select,op
         <label>当前 PLD / 时间点</label>
         <input id="pldBox" value="PLD 4 / t=0.8s" readonly />
 
-        <button id="runBtn" class="primary">运行重建演示</button>
-        <button id="resetBtn" class="secondary">重置视图</button>
+        <button id="sample" class="secondary">载入内置样例</button><button disabled id="runBtn" class="primary">运行重建</button>
+        <button id="resetBtn" class="secondary">重置</button>
 
         <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
         <div class="small" id="progressText">等待运行</div>
@@ -188,10 +195,10 @@ input,select,button{border-radius:7px;padding:9px;font-size:13px}input,select,op
         <div class="log" id="logBox">工作台已就绪。
 可直接运行内置样例。</div>
 
-        <div class="note-box">未选择文件也可运行示例。文件仅在本地显示名称，不上传、不解析。所有数值为模拟数据，仅供演示。</div></div></section>
+        <div class="note-box">本页仅支持内置样例预览。所选文件留在本地，不上传、不执行推理。</div></div></section>
 
     <section class="panel center-panel">
-      <h2>影像视图 · 示意</h2>
+      <h2>影像视图</h2>
       <div class="section-body viewer-grid">
         <div class="viewer"><div class="viewer-head"><span>Axial</span><span>轴位</span></div><canvas width="410" height="255" id="axial"></canvas></div>
         <div class="viewer"><div class="viewer-head"><span>Coronal</span><span>冠状位</span></div><canvas width="410" height="255" id="coronal"></canvas></div>
@@ -203,17 +210,17 @@ input,select,button{border-radius:7px;padding:9px;font-size:13px}input,select,op
     </section>
 
     <section class="panel right-panel">
-      <h2>定量输出 · 模拟</h2>
+      <h2>定量输出</h2>
       <div class="section-body">
         <div class="metrics">
           <div class="metric-card">
             <div class="metric-label">CBF</div>
-            <div class="metric-value" id="cbfValue">58.2</div>
+            <div class="metric-value" id="cbfValue">—</div>
             <div class="metric-unit">ml/100g/min</div>
           </div>
           <div class="metric-card">
             <div class="metric-label">ATT</div>
-            <div class="metric-value" id="attValue">1.42</div>
+            <div class="metric-value" id="attValue">—</div>
             <div class="metric-unit">s</div>
           </div>
         </div>
@@ -223,7 +230,7 @@ input,select,button{border-radius:7px;padding:9px;font-size:13px}input,select,op
           <canvas width="500" height="340" id="curve"></canvas>
         </div>
 
-        <button id="showResultBtn" class="primary">查看重建结果</button>
+        <button disabled id="showResultBtn" class="primary">查看重建结果</button>
 
         <div class="preview-card">
           <div class="preview-card-title">Posterior Mean 切片</div>
@@ -364,6 +371,10 @@ function preview() {
   }
 }
 function render() {
+ if(!state.done){
+ els.coordBox.value=els.pldBox.value=els.cbfValue.textContent=els.attValue.textContent='—';
+ return
+ }
   grid('axial', 'Axial');
   grid('coronal', 'Coronal', '#7cffc2');
   grid('sagittal', 'Sagittal', '#ffd166');
@@ -390,14 +401,35 @@ const $=id=>document.getElementById(id);
 $('pwiFile').onchange=e=>els.pwiHint.textContent=e.target.files[0]?.name||'未选择 PWI 文件';
 $('t1File').onchange=e=>els.t1Hint.textContent='已选择 '+e.target.files.length+' 个文件';
 els.modeSelect.onchange=e=>{state.mode=e.target.value;log('当前显示模式 · '+state.mode);render()};
-$('resetBtn').onclick=()=>{state.coords=[64,72,40];state.pld=4;render();progress(0,'等待运行');log('已重置坐标和时相')};
+function reset(local=false){
+ state.done=false;state.coords=[64,72,40];state.pld=4;
+ document.body.className='idle';els.modal.classList.remove('open');
+ $('runBtn').disabled=$('showResultBtn').disabled=true;
+ if(!local){
+ $('pwiFile').value=$('t1File').value='';
+ els.pwiHint.textContent='未选择 PWI 文件';els.t1Hint.textContent='未选择 T1w 序列';
+ els.modeSelect.selectedIndex=1;state.mode=els.modeSelect.value
+ }
+ document.querySelector('.status-badge span:last-child').textContent=local?'本地文件':'等待输入';
+ progress(0,'等待输入');log(local?'本地文件仅显示名称。请载入内置样例以预览重建流程。':'请选择影像文件，或载入内置样例。');render()
+}
+for(const id of ['pwiFile','t1File'])$(id).addEventListener('change',()=>{reset(true);if(!$('pwiFile').files.length)els.pwiHint.textContent='未选择 PWI 文件';if(!$('t1File').files.length)els.t1Hint.textContent='未选择 T1w 序列'})
+$('resetBtn').onclick=()=>reset();
+$('sample').onclick=()=>{
+ reset();state.sample=true;els.pwiHint.textContent='内置样例 · PWI';els.t1Hint.textContent='内置样例 · T1w';
+ document.querySelector('.status-badge span:last-child').textContent='样例已载入';
+ $('runBtn').disabled=false;progress(0,'等待运行');log('点击运行重建，查看预计算切片和模拟参数。')
+}
 $('runBtn').onclick=async()=>{
- $('runBtn').disabled=$('resetBtn').disabled=true;
- log('正在演示重建流程 · '+state.mode);
+ if($('runBtn').disabled)return;
+ for(const id of ['runBtn','resetBtn','sample','pwiFile','t1File','modeSelect'])$(id).disabled=true;
+ log('正在加载预计算样例');
  for(const [p,t] of [[12,'加载样例'],[32,'配准示意'],[54,'读取后验均值'],[72,'展示 CBF / ATT'],[92,'绘制曲线'],[100,'演示完成']]){
  progress(p,t);await new Promise(r=>setTimeout(r,300))}
  log('已显示预计算样例。所选文件未参与计算。');
- $('runBtn').disabled=$('resetBtn').disabled=false;
+ for(const id of ['resetBtn','sample','pwiFile','t1File','modeSelect','showResultBtn'])$(id).disabled=false;
+ state.done=true;document.body.className='';render();
+ document.querySelector('.status-badge span:last-child').textContent='样例预览';
  $('showResultBtn').click()
 };
 $('showResultBtn').onclick=()=>els.modal.classList.add('open');
@@ -405,7 +437,7 @@ $('closeModalBtn').onclick=()=>els.modal.classList.remove('open');
 els.modal.onclick=e=>{if(e.target===els.modal)$('closeModalBtn').click()};
 document.onkeydown=e=>{if(e.key==='Escape')$('closeModalBtn').click()};
 cvs.interaction.addEventListener('click', e => {
-  const r = cvs.interaction.getBoundingClientRect();
+  if(!state.done)return;const r = cvs.interaction.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width;
   const y = (e.clientY - r.top) / r.height;
   state.coords = [
@@ -415,6 +447,6 @@ cvs.interaction.addEventListener('click', e => {
   ];
   state.pld = 1 + Math.round((x + y) * 5);
   render();
-log('当前体素 · '+state.coords.join(', '))});render();progress(0,'等待运行');</script>
+log('当前体素 · '+state.coords.join(', '))});reset();</script>
 </body>
 </html>
